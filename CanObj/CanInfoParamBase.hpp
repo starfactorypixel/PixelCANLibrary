@@ -2,10 +2,11 @@
 #include <inttypes.h>
 #include <CanObjectBase.h>
 
-// Данный объект реализует информационный параметр, который отправляется по request, timer, event
+// Данный объект реализует информационный параметр, который отправляется по request > event, timer.
+// Самостоятельно не используется, - только через классы - наследники
 
 template <typename T, uint8_t N = 1> 
-class CanInfoParam : public CANObjectBase
+class CanInfoParamBase : public CANObjectBase
 {
 	//using T = uint16_t; static constexpr uint8_t N = 1;
 	struct __attribute__((packed)) request_t { uint8_t fId; };
@@ -15,11 +16,9 @@ class CanInfoParam : public CANObjectBase
 	using function_classifier_t = uint8_t (*)(uint8_t idx, const T value);
 	
 	public:
-		template <typename ...Args> 
-		CanInfoParam(can_object_id_t id, uint16_t timer, Args ...args) : CANObjectBase(id), _value_ptr{args...}
+
+		CanInfoParamBase(can_object_id_t id, uint16_t timer) : CANObjectBase(id)
 		{
-			static_assert(sizeof...(Args) == N, "Wrong number of parameters");
-			
 			this->SetTimerPeriod(timer);
 			
 			return;
@@ -33,6 +32,9 @@ class CanInfoParam : public CANObjectBase
 		}
 		
 	protected:
+		
+		virtual T GetValue(uint8_t idx) noexcept = 0;
+		
 		virtual void OnTick(uint32_t time) noexcept override
 		{
 			return;
@@ -50,7 +52,7 @@ class CanInfoParam : public CANObjectBase
 					event_ok_t answer = {};
 					for(uint8_t i = 0; i < N; ++i)
 					{
-						answer.val[i] = *_value_ptr[i];
+						answer.val[i] = GetValue(i);
 					}
 					this->SendFrame((uint8_t *)&answer, sizeof(answer));
 					
@@ -66,7 +68,7 @@ class CanInfoParam : public CANObjectBase
 			timer_t answer = {};
 			for(uint8_t i = 0; i < N; ++i)
 			{
-				const T val = *_value_ptr[i];
+				const T val = GetValue(i);
 				uint8_t fId = _FuncClassifier(i, val);
 				if(fId > answer.fId)
 					answer.fId = fId;
@@ -78,6 +80,6 @@ class CanInfoParam : public CANObjectBase
 		}
 		
 	private:
-		const T *_value_ptr[N];
+		
 		function_classifier_t _FuncClassifier = [](uint8_t idx, const T value) -> uint8_t { return CAN_FUNC_TIMER_NORMAL; };
 };
