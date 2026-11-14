@@ -17,7 +17,7 @@ class CanInfoParamBase : public CANObjectBase
 	
 	public:
 
-		CanInfoParamBase(can_object_id_t id, uint16_t timer) : CANObjectBase(id)
+		CanInfoParamBase(can_object_id_t id, uint16_t timer) : CANObjectBase(id), _FuncClassifier(nullptr)
 		{
 			this->SetTimerPeriod(timer);
 			
@@ -69,9 +69,12 @@ class CanInfoParamBase : public CANObjectBase
 			for(uint8_t i = 0; i < N; ++i)
 			{
 				const T val = GetValue(i);
-				uint8_t fId = _FuncClassifier(i, val);
-				if(fId > answer.fId)
-					answer.fId = fId;
+				if(_FuncClassifier != nullptr)
+				{
+					uint8_t fId = _FuncClassifier(i, val);
+					if(fId > answer.fId)
+						answer.fId = fId;
+				}
 				answer.val[i] = val;
 			}
 			this->SendFrame((uint8_t *)&answer, sizeof(answer));
@@ -81,5 +84,5 @@ class CanInfoParamBase : public CANObjectBase
 		
 	private:
 		
-		function_classifier_t _FuncClassifier = [](uint8_t idx, const T value) -> uint8_t { return CAN_FUNC_TIMER_NORMAL; };
+		function_classifier_t _FuncClassifier;
 };
