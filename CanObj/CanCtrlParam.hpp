@@ -25,9 +25,7 @@ class CanCtrlParam : public CANObjectBase
 
 		void EventOk()
 		{
-			event_ok_t answer = {};
-			answer.val = _FuncRequest();
-			this->SendFrame((uint8_t *)&answer, sizeof(answer));
+			_SendEventOk();
 			
 			return;
 		}
@@ -47,6 +45,7 @@ class CanCtrlParam : public CANObjectBase
 				{
 					set_t *obj = (set_t *)can_frame.raw_data;
 					_FuncControl(fId, obj->val);
+					_SendEventOk();
 					
 					break;
 				}
@@ -54,6 +53,7 @@ class CanCtrlParam : public CANObjectBase
 				{
 					//toggle_t *obj = (toggle_t *)can_frame.raw_data;
 					_FuncControl(fId, 0);
+					_SendEventOk();
 					
 					break;
 				}
@@ -61,15 +61,14 @@ class CanCtrlParam : public CANObjectBase
 				{
 					//action_t *obj = (action_t *)can_frame.raw_data;
 					_FuncControl(fId, 0);
+					_SendEventOk();
 					
 					break;
 				}
 				case CAN_FUNC_REQUEST_IN:
 				{
 					//request_t *obj = (request_t *)can_frame.raw_data;
-					event_ok_t answer = {};
-					answer.val = _FuncRequest();
-					this->SendFrame((uint8_t *)&answer, sizeof(answer));
+					_SendEventOk();
 					
 					break;
 				}
@@ -84,6 +83,16 @@ class CanCtrlParam : public CANObjectBase
 		}
 
 	private:
+		
+		void _SendEventOk()
+		{
+			event_ok_t answer = {};
+			answer.val = _FuncRequest();
+			this->SendFrame((uint8_t *)&answer, sizeof(answer));
+
+			return;
+		}
+		
 		function_ctrl_t _FuncControl;
 		function_req_t _FuncRequest;
 };
