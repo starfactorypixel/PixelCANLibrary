@@ -3,6 +3,8 @@
 #include <CanObjectBase.h>
 
 // Данный объект реализует управляющий параметр, set, toggle, action, request, event
+// Если включить таймер SetTimerPeriod, то каждое указанное время будет автоматически проверяться значение от _FuncRequest и пред. значением
+//  и при != генерироваться новый event
 
 template <typename T> 
 class CanCtrlParam : public CANObjectBase
@@ -18,19 +20,14 @@ class CanCtrlParam : public CANObjectBase
 	using function_req_t = T (*)();
 	
 	public:
-		CanCtrlParam(can_object_id_t id, function_ctrl_t ctrl, function_req_t request) : CANObjectBase(id), _FuncControl(ctrl), _FuncRequest(request)
-		{
-			return;
-		}
 
-		void EventOk()
+		CanCtrlParam(can_object_id_t id, function_ctrl_t ctrl, function_req_t request) : CANObjectBase(id), _FuncControl(ctrl), _FuncRequest(request), _value{}
 		{
-			_SendEventOk();
-			
 			return;
 		}
 		
 	protected:
+		
 		virtual void OnTick(uint32_t time) noexcept override
 		{
 			return;
@@ -79,6 +76,12 @@ class CanCtrlParam : public CANObjectBase
 		
 		virtual void OnTimer() noexcept override
 		{
+			T val = _FuncRequest();
+			if(_value != val)
+			{
+				_SendEventOk(val);
+			}
+
 			return;
 		}
 
@@ -86,13 +89,23 @@ class CanCtrlParam : public CANObjectBase
 		
 		void _SendEventOk()
 		{
-			event_ok_t answer = {};
-			answer.val = _FuncRequest();
-			this->SendFrame((uint8_t *)&answer, sizeof(answer));
-
+			_SendEventOk(_FuncRequest());
+			
 			return;
 		}
 		
+		void _SendEventOk(T val)
+		{
+			event_ok_t answer = {};
+			_value = val;
+			answer.val = val;
+			this->SendFrame((uint8_t *)&answer, sizeof(answer));
+			
+			return;
+		}
+
 		function_ctrl_t _FuncControl;
 		function_req_t _FuncRequest;
+
+		T _value;
 };
