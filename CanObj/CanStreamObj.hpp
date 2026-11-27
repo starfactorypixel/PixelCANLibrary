@@ -8,12 +8,12 @@ class CanStreamObj : public CanStream<T>
 	
 	public:
 
-		CanStreamObj(can_object_id_t id) : CanStream<T>(id, _storage, _count)
+		CanStreamObj(can_object_id_t id, T def_value) : CanStream<T>(id, _storage, _count, def_value)
 		{
 
 		};
 
 	private:
 		
-		T _storage[_count] = {};
+		T _storage[_count];
 };

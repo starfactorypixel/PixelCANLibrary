@@ -15,9 +15,12 @@ class CanStream : public CANObjectBase, public ICanStream
 	
 	public:
 
-		CanStream(can_object_id_t id, T *collection, uint8_t count) : CANObjectBase(id), _collection(collection), _count(collection ? count : 0)
+		CanStream(can_object_id_t id, T *collection, uint8_t count, T def_value) : CANObjectBase(id), _collection(collection), _count(collection ? count : 0), _def_value(def_value)
 		{
-
+			for(uint8_t i = 0; i < _count; ++i)
+			{
+				_collection[i] = def_value;
+			}
 		};
 
 		CanStream(const CanStream &) = delete;
@@ -55,6 +58,7 @@ class CanStream : public CANObjectBase, public ICanStream
 			T result = _collection[0];
 			for(uint8_t i = 1; i < _count; ++i)
 			{
+				if(_collection[i] == _def_value) continue;
 				if(_collection[i] < result)
 					result = _collection[i];
 			}
@@ -70,6 +74,7 @@ class CanStream : public CANObjectBase, public ICanStream
 			T result = _collection[0];
 			for(uint8_t i = 1; i < _count; ++i)
 			{
+				if(_collection[i] == _def_value) continue;
 				if(_collection[i] > result)
 					result = _collection[i];
 			}
@@ -128,9 +133,10 @@ class CanStream : public CANObjectBase, public ICanStream
 		}
 
 		T *_collection;
+		uint8_t _count;
+		const T _def_value;
 		uint32_t _last_tick = 0;
 		uint16_t _interval = 100;
 		uint8_t _send_idx = 0;
-		uint8_t _count;
 		bool _is_run = false;
 };
