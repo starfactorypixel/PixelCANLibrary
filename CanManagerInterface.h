@@ -11,6 +11,7 @@ public:
     virtual ~CanManagerInterface() = default;
 
     virtual bool AddObject(can_object_id_t id, CANObjectInterface &can_object) noexcept = 0;
+    virtual bool ClearObject(can_object_id_t id) noexcept = 0;
     virtual bool HasCanObject(can_object_id_t id) const noexcept = 0;
     virtual CANObjectInterface *GetCanObject(can_object_id_t id) const noexcept = 0;
 

@@ -58,22 +58,10 @@ private:
             if (!_rx_buffer.Read(can_frame))
                 break;
 
-            if (can_frame.object_id == CAN_SYSTEM_ID_BROADCAST)
+            CANObjectInterface *can_object = GetCanObject(can_frame.object_id);
+            if (can_object != nullptr)
             {
-                uint8_t index = 0;
-                while (index < _max_objects && _objects[index] != nullptr)
-                {
-                    _objects[index]->ProcessFrame(can_frame);
-                    index++;
-                }
-            }
-            else
-            {
-                CANObjectInterface *can_object = GetCanObject(can_frame.object_id);
-                if (can_object != nullptr)
-                {
-                    can_object->ProcessFrame(can_frame);
-                }
+                can_object->ProcessFrame(can_frame);
             }
         }
     }
@@ -102,7 +90,7 @@ public:
 
     virtual bool AddObject(can_object_id_t id, CANObjectInterface &can_object) noexcept override final
     {
-        if (id == CAN_SYSTEM_ID_BROADCAST)
+        if (id == (can_object_id_t)CAN_OBJECT_ID_INVALID)    // "no id" marker is not a registrable address
             return false;
 
         if (can_object.HasParent())                 // already registered (multi-ID / duplicate) -> reject
@@ -128,6 +116,41 @@ public:
         _objects[target] = &can_object;
         can_object.SetId(id);
         can_object.SetParent(*this);
+
+        return true;
+    };
+
+    virtual bool ClearObject(can_object_id_t id) noexcept override final
+    {
+        if (id == (can_object_id_t)CAN_OBJECT_ID_INVALID)
+            return false;
+
+        uint8_t index = 0;
+        uint8_t remove_slot = _max_objects;
+
+        while (index < _max_objects && _objects[index] != nullptr)
+        {
+            if (_objects[index]->GetId() == id)
+            {
+                remove_slot = index;
+                break;
+            }
+            index++;
+        }
+
+        if (remove_slot == _max_objects)
+            return false;
+
+        _objects[remove_slot]->ClearParent();
+
+        // compact the array: nullptr is used as a terminator by every scan loop
+        uint8_t tail = remove_slot + 1;
+        while (tail < _max_objects && _objects[tail] != nullptr)
+        {
+            _objects[tail - 1] = _objects[tail];
+            tail++;
+        }
+        _objects[tail - 1] = nullptr;
 
         return true;
     };

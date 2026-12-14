@@ -6,10 +6,12 @@
 class CANObjectBase : public CANObjectInterface
 {
 public:
-    const uint16_t TIMER_DISABLED = UINT16_MAX;
+    static constexpr uint16_t TIMER_DISABLED = UINT16_MAX;
 
 private:
-    can_object_id_t _id = CAN_SYSTEM_ID_BROADCAST;
+    // assigned by the manager in AddObject(); the value is meaningful
+    // only while HasParent() is true
+    can_object_id_t _id = (can_object_id_t)CAN_OBJECT_ID_INVALID;
     CanManagerInterface *_parent = nullptr;
 
     uint16_t _timer_period_ms = TIMER_DISABLED;
@@ -38,10 +40,15 @@ public:
     virtual ~CANObjectBase() = default;
 
     virtual can_object_id_t GetId() const noexcept override final { return _id; }
-    virtual void SetId(can_object_id_t id) noexcept override final { _id = id; }
 
+protected:
+    // object lifecycle - called by the manager only (it is declared as a friend
+    // of CANObjectInterface), not part of the public API
+    virtual void SetId(can_object_id_t id) noexcept override final { _id = id; }
     virtual void SetParent(CanManagerInterface &parent) noexcept override final { _parent = &parent; }
-    virtual void ClearParent() noexcept override final { _parent = nullptr; _id = CAN_SYSTEM_ID_BROADCAST; }
+    virtual void ClearParent() noexcept override final { _parent = nullptr; }
+
+public:
     virtual bool HasParent() const noexcept override final { return _parent != nullptr; }
     virtual CanManagerInterface *GetParent() const noexcept override final { return _parent; }
 

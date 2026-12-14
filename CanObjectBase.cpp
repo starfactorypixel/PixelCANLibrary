@@ -43,8 +43,5 @@ void CANObjectBase::Tick(uint32_t time) noexcept
 
 void CANObjectBase::ProcessFrame(can_frame_t &can_frame) noexcept
 {
-    if (can_frame.object_id != this->GetId() && can_frame.object_id != CAN_SYSTEM_ID_BROADCAST)
-        return;
-
     this->OnProcessFrame(can_frame);
 }

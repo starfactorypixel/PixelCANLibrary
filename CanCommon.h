@@ -2,10 +2,9 @@
 
 #include <stdint.h>
 
-#define RAW_CAN_FRAME_MAX_PAYLOAD 8
-
 typedef uint16_t can_object_id_t;
-const can_object_id_t CAN_SYSTEM_ID_BROADCAST = 0x0000;
+constexpr uint32_t CAN_OBJECT_ID_INVALID = UINT32_MAX;
+constexpr uint8_t RAW_CAN_FRAME_MAX_PAYLOAD = 8;
 
 // CAN Function IDs
 enum can_function_id_t : uint8_t
