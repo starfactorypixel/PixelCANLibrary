@@ -45,6 +45,7 @@ class CanBlockCfg : public CANObjectBase
 				case CMD_SET:
 				{
 					packet_t answer = *rx_obj;
+					uint8_t answer_length = header_size;
 
 					const config_item_t *item = _Search(rx_obj->id);
 					if(item != nullptr)
@@ -52,12 +53,13 @@ class CanBlockCfg : public CANObjectBase
 						if(rx_obj->cmd == CMD_SET)
 							_Set(item, rx_obj->data);
 						_Get(item, answer.data);
+						answer_length += item->size;
 					}
 					else
 					{
 						answer.cmd = CMD_UNKNOWN_ID;
 					}
-					this->SendFrame((uint8_t *)&answer, header_size + item->size);
+					this->SendFrame((uint8_t *)&answer, answer_length);
 					
 					break;
 				}
