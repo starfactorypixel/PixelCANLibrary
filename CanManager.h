@@ -4,7 +4,7 @@
 #include <CUtils_RingBuffer.h>
 #include "CanCommon.h"
 #include "CanManagerInterface.h"
-#include "CanObjectInterface.h"
+#include "CanObjectBase.h"
 
 template <
     uint8_t _max_objects,
@@ -30,7 +30,7 @@ private:
     RingBuffer<_can_frame_rx_buffer_size, can_frame_t> _rx_buffer;
     RingBuffer<_can_frame_tx_buffer_size, can_frame_t> _tx_buffer;
 
-    CANObjectInterface *_objects[_max_objects] = {nullptr};
+    CANObjectBase *_objects[_max_objects] = {nullptr};
     static_assert(_max_objects > 0, "Manager should be able to work with at least 1 CAN Object");
 
     can_send_function_t _SendFunc = nullptr;
@@ -58,7 +58,7 @@ private:
             if (!_rx_buffer.Read(can_frame))
                 break;
 
-            CANObjectInterface *can_object = GetCanObject(can_frame.object_id);
+            CANObjectBase *can_object = GetCanObject(can_frame.object_id);
             if (can_object != nullptr)
             {
                 can_object->ProcessFrame(can_frame);
@@ -88,30 +88,31 @@ public:
 
     virtual ~CANManager() = default;
 
-    virtual bool AddObject(can_object_id_t id, CANObjectInterface &can_object) noexcept override final
+    bool AddObject(can_object_id_t id, CANObjectBase &can_object) noexcept
     {
         if (id == (can_object_id_t)CAN_OBJECT_ID_INVALID)    // "no id" marker is not a registrable address
             return false;
 
-        if (can_object.HasParent())                 // already registered (multi-ID / duplicate) -> reject
+        if (can_object.HasParent())    // reject double registration: one object lives in at most one slot.
             return false;
 
+        uint8_t target = _max_objects;
         uint8_t index = 0;
-        uint8_t replace_slot = _max_objects;
-
         while (index < _max_objects && _objects[index] != nullptr)
         {
             if (_objects[index]->GetId() == id)
-                replace_slot = index;
+            {
+                _objects[index]->ClearParent();
+                target = index;
+                break;
+            }
             index++;
         }
 
-        uint8_t target = (replace_slot != _max_objects) ? replace_slot : index;
+        if (target == _max_objects)                 // no existing binding: append after the last occupied slot
+            target = index;
         if (target >= _max_objects)
-            return false;
-
-        if (replace_slot != _max_objects)           // replace: detach the previous occupant first
-            _objects[replace_slot]->ClearParent();
+            return false;                           // table is full
 
         _objects[target] = &can_object;
         can_object.SetId(id);
@@ -120,42 +121,36 @@ public:
         return true;
     };
 
-    virtual bool ClearObject(can_object_id_t id) noexcept override final
+    bool ClearObject(can_object_id_t id) noexcept
     {
         if (id == (can_object_id_t)CAN_OBJECT_ID_INVALID)
             return false;
 
         uint8_t index = 0;
-        uint8_t remove_slot = _max_objects;
-
         while (index < _max_objects && _objects[index] != nullptr)
         {
             if (_objects[index]->GetId() == id)
             {
-                remove_slot = index;
-                break;
+                _objects[index]->ClearParent();
+
+                // compact the array: nullptr is used as a terminator by every scan loop
+                uint8_t tail = index + 1;
+                while (tail < _max_objects && _objects[tail] != nullptr)
+                {
+                    _objects[tail - 1] = _objects[tail];
+                    tail++;
+                }
+                _objects[tail - 1] = nullptr;
+
+                return true;
             }
             index++;
         }
 
-        if (remove_slot == _max_objects)
-            return false;
-
-        _objects[remove_slot]->ClearParent();
-
-        // compact the array: nullptr is used as a terminator by every scan loop
-        uint8_t tail = remove_slot + 1;
-        while (tail < _max_objects && _objects[tail] != nullptr)
-        {
-            _objects[tail - 1] = _objects[tail];
-            tail++;
-        }
-        _objects[tail - 1] = nullptr;
-
-        return true;
+        return false;
     };
 
-    virtual bool HasCanObject(can_object_id_t id) const noexcept override final
+    bool HasCanObject(can_object_id_t id) const noexcept
     {
         uint8_t index = 0;
         while (index < _max_objects && _objects[index] != nullptr)
@@ -168,7 +163,7 @@ public:
         return false;
     }
 
-    virtual CANObjectInterface *GetCanObject(can_object_id_t id) const noexcept override final
+    CANObjectBase *GetCanObject(can_object_id_t id) const noexcept
     {
         uint8_t index = 0;
         while (index < _max_objects && _objects[index] != nullptr)
@@ -181,7 +176,7 @@ public:
         return nullptr;
     }
 
-    virtual void Processing() noexcept override final
+    void Processing() noexcept
     {
         uint32_t time = _Millis();
         if (time - _last_tick < _tick_time)
@@ -194,7 +189,7 @@ public:
         _ProcessTXBuffer();
     }
 
-    virtual bool TryToSendCANFrameFromTXQueue() noexcept override final
+    bool TryToSendCANFrameFromTXQueue() noexcept
     {
         can_frame_t can_frame = {0};
         if (!_tx_buffer.Peek(can_frame))
@@ -235,12 +230,12 @@ public:
 
     virtual uint16_t GetTXQueueLength() const noexcept override final { return _tx_buffer.Count(); }
 
-    virtual bool PushFrameToRX(can_frame_t &can_frame) noexcept override final
+    bool PushFrameToRX(can_frame_t &can_frame) noexcept
     {
         return _rx_buffer.Write(can_frame);
     }
 
-    virtual bool PushFrameToRX(can_object_id_t id, uint8_t *data = nullptr, uint8_t length = 0) noexcept override final
+    bool PushFrameToRX(can_object_id_t id, uint8_t *data = nullptr, uint8_t length = 0) noexcept
     {
         if (data == nullptr || length == 0 || length > RAW_CAN_FRAME_MAX_PAYLOAD)
             return false;
@@ -253,5 +248,5 @@ public:
         return _rx_buffer.Write(can_frame);
     }
 
-    virtual uint16_t GetRXQueueLength() const noexcept override final { return _rx_buffer.Count(); }
+    uint16_t GetRXQueueLength() const noexcept { return _rx_buffer.Count(); }
 };
