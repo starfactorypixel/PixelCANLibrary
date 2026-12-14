@@ -15,7 +15,7 @@ class CanStream : public CANObjectBase, public ICanStream
 	
 	public:
 
-		CanStream(can_object_id_t id, T *collection, uint8_t count, T def_value) : CANObjectBase(id), _collection(collection), _count(collection ? count : 0), _def_value(def_value)
+		CanStream(T *collection, uint8_t count, T def_value) : CANObjectBase(), _collection(collection), _count(collection ? count : 0), _def_value(def_value)
 		{
 			for(uint8_t i = 0; i < _count; ++i)
 			{

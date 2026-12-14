@@ -21,7 +21,7 @@ class CanCtrlParam : public CANObjectBase
 	
 	public:
 
-		CanCtrlParam(can_object_id_t id, function_ctrl_t ctrl, function_req_t request) : CANObjectBase(id), _FuncControl(ctrl), _FuncRequest(request), _value{}
+		CanCtrlParam(function_ctrl_t ctrl, function_req_t request) : CANObjectBase(), _FuncControl(ctrl), _FuncRequest(request), _value{}
 		{
 			return;
 		}

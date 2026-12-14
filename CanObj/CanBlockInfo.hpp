@@ -42,8 +42,8 @@ class CanBlockInfo : public CANObjectBase, public IBlockInfoSender
 		using callback_static_info_request_t = void (*)(block_info_static_t &data);
 		using callback_dynamic_info_request_t = void (*)(block_info_dynamic_t &data);
 		
-		CanBlockInfo(can_object_id_t id, callback_static_info_request_t static_callback, callback_dynamic_info_request_t dynamic_callback) : 
-			CANObjectBase(id), _StaticInfoRequest(static_callback), _DynamicInfoRequest(dynamic_callback)
+		CanBlockInfo(callback_static_info_request_t static_callback, callback_dynamic_info_request_t dynamic_callback) : 
+			CANObjectBase(), _StaticInfoRequest(static_callback), _DynamicInfoRequest(dynamic_callback)
 		{
 			return;
 		};

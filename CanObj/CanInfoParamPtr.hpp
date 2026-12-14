@@ -11,7 +11,7 @@ class CanInfoParamPtr : public CanInfoParamBase<T, N>
 	public:
 
 		template <typename ...Args> 
-		CanInfoParamPtr(can_object_id_t id, uint16_t timer, Args ...args) : CanInfoParamBase<T, N>(id, timer), _value_ptr{args...}
+		CanInfoParamPtr(uint16_t timer, Args ...args) : CanInfoParamBase<T, N>(timer), _value_ptr{args...}
 		{
 			static_assert(sizeof...(Args) == N, "Wrong number of parameters");
 			

@@ -100,17 +100,33 @@ public:
 
     virtual ~CANManager() = default;
 
-    virtual bool AddObject(CANObjectInterface &can_object) noexcept override final
+    virtual bool AddObject(can_object_id_t id, CANObjectInterface &can_object) noexcept override final
     {
-        uint8_t free_slot = 0;
-        while (free_slot < _max_objects && _objects[free_slot] != nullptr)
-        {
-            free_slot++;
-        }
-        if (free_slot == _max_objects)
+        if (id == CAN_SYSTEM_ID_BROADCAST)
             return false;
 
-        _objects[free_slot] = &can_object;
+        if (can_object.HasParent())                 // already registered (multi-ID / duplicate) -> reject
+            return false;
+
+        uint8_t index = 0;
+        uint8_t replace_slot = _max_objects;
+
+        while (index < _max_objects && _objects[index] != nullptr)
+        {
+            if (_objects[index]->GetId() == id)
+                replace_slot = index;
+            index++;
+        }
+
+        uint8_t target = (replace_slot != _max_objects) ? replace_slot : index;
+        if (target >= _max_objects)
+            return false;
+
+        if (replace_slot != _max_objects)           // replace: detach the previous occupant first
+            _objects[replace_slot]->ClearParent();
+
+        _objects[target] = &can_object;
+        can_object.SetId(id);
         can_object.SetParent(*this);
 
         return true;

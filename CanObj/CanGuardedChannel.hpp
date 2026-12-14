@@ -32,7 +32,7 @@ class CanGuardedChannel : public CANObjectBase
 
 	public:
 		
-		CanGuardedChannel(can_object_id_t id, uint8_t idx, function_ctrl_t ctrl, function_failsafe_t failsafe) : CANObjectBase(id), _idx(idx), _Ctrl(ctrl), _Failsafe(failsafe)
+		CanGuardedChannel(uint8_t idx, function_ctrl_t ctrl, function_failsafe_t failsafe) : CANObjectBase(), _idx(idx), _Ctrl(ctrl), _Failsafe(failsafe)
 		{
 
 		}

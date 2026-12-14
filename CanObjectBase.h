@@ -31,11 +31,9 @@ protected:
     bool SendFrame(uint8_t *data, uint8_t data_length) noexcept;
 
 public:
-    CANObjectBase() = delete;
+    CANObjectBase() = default;
     CANObjectBase(const CANObjectBase &) = delete;
     CANObjectBase &operator=(const CANObjectBase &) = delete;
-
-    CANObjectBase(can_object_id_t id) : _id(id) {}
 
     virtual ~CANObjectBase() = default;
 
@@ -43,6 +41,7 @@ public:
     virtual void SetId(can_object_id_t id) noexcept override final { _id = id; }
 
     virtual void SetParent(CanManagerInterface &parent) noexcept override final { _parent = &parent; }
+    virtual void ClearParent() noexcept override final { _parent = nullptr; _id = CAN_SYSTEM_ID_BROADCAST; }
     virtual bool HasParent() const noexcept override final { return _parent != nullptr; }
     virtual CanManagerInterface *GetParent() const noexcept override final { return _parent; }
 

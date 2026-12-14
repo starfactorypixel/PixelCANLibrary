@@ -17,7 +17,7 @@ class CanInfoParamBase : public CANObjectBase
 	
 	public:
 
-		CanInfoParamBase(can_object_id_t id, uint16_t timer) : CANObjectBase(id), _FuncClassifier(nullptr)
+		CanInfoParamBase(uint16_t timer) : CANObjectBase(), _FuncClassifier(nullptr)
 		{
 			this->SetTimerPeriod(timer);
 			

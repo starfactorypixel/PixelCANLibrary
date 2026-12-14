@@ -21,7 +21,7 @@ class CanBlockCfg : public CANObjectBase
 			void *value_ptr;
 		};
 		
-		CanBlockCfg(can_object_id_t id, save_reset_func_t save_reset, const config_item_t *items, const uint8_t count) : CANObjectBase(id), _save_reset_func(save_reset), _items(items), _items_count(count)
+		CanBlockCfg(save_reset_func_t save_reset, const config_item_t *items, const uint8_t count) : CANObjectBase(), _save_reset_func(save_reset), _items(items), _items_count(count)
 		{
 			return;
 		};

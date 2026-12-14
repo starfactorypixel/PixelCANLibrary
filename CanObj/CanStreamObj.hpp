@@ -8,7 +8,7 @@ class CanStreamObj : public CanStream<T>
 	
 	public:
 
-		CanStreamObj(can_object_id_t id, T def_value) : CanStream<T>(id, _storage, _count, def_value)
+		CanStreamObj(T def_value) : CanStream<T>(_storage, _count, def_value)
 		{
 
 		};
