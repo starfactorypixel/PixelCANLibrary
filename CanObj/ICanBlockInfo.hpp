@@ -1,10 +1,10 @@
 #pragma once
 #include <inttypes.h>
 
-class IBlockInfoSender
+class ICanBlockInfo
 {
 	public:
-		virtual ~IBlockInfoSender() = default;
+		virtual ~ICanBlockInfo() = default;
 
 		enum error_flag_t : uint8_t
 		{

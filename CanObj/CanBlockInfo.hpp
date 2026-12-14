@@ -2,9 +2,9 @@
 #include <inttypes.h>
 #include <string.h>
 #include <CanObjectBase.h>
-#include <CanObj/IBlockInfoSender.hpp>
+#include <CanObj/ICanBlockInfo.hpp>
 
-class CanBlockInfo : public CANObjectBase, public IBlockInfoSender
+class CanBlockInfo : public CANObjectBase, public ICanBlockInfo
 {
 	struct __attribute__((packed)) block_wakeup_t { uint8_t fId = 0x70; uint8_t reason; };
 	struct __attribute__((packed)) heartbeat_t { uint8_t fId = 0x71; uint8_t counter; };
@@ -36,7 +36,7 @@ class CanBlockInfo : public CANObjectBase, public IBlockInfoSender
 			uint16_t voltage;			// Напряжение питание блока
 			uint16_t current;			// Общий потребляемый ток блока
 			int8_t temperature;			// Температура блока, если есть
-			uint8_t error_flags;		// Флаги налчичия ошибок блока
+			uint8_t error_flags;		// Флаги наличия ошибок блока
 		};
 		
 		using callback_static_info_request_t = void (*)(block_info_static_t &data);
