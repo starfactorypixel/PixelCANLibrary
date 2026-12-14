@@ -12,7 +12,10 @@ class CanInfoParamBase : public CANObjectBase
 	struct __attribute__((packed)) request_t { uint8_t fId; };
 	struct __attribute__((packed)) timer_t { uint8_t fId = CAN_FUNC_TIMER_NORMAL; T val[N]; };
 	struct __attribute__((packed)) event_ok_t { uint8_t fId = CAN_FUNC_EVENT_OK; T val[N]; };
-	
+
+	static_assert(sizeof(timer_t) <= RAW_CAN_FRAME_MAX_PAYLOAD, "timer_t does not fit into CAN frame");
+	static_assert(sizeof(event_ok_t) <= RAW_CAN_FRAME_MAX_PAYLOAD, "event_ok_t does not fit into CAN frame");
+
 	using function_classifier_t = uint8_t (*)(uint8_t idx, const T value);
 	
 	public:

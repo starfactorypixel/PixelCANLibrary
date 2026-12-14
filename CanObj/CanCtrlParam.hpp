@@ -15,7 +15,10 @@ class CanCtrlParam : public CANObjectBase
 	struct __attribute__((packed)) toggle_t { uint8_t fId; };
 	struct __attribute__((packed)) action_t { uint8_t fId; };
 	struct __attribute__((packed)) event_ok_t { uint8_t fId = CAN_FUNC_EVENT_OK; T val; };
-	
+
+	static_assert(sizeof(set_t) <= RAW_CAN_FRAME_MAX_PAYLOAD, "set_t does not fit into CAN frame");
+	static_assert(sizeof(event_ok_t) <= RAW_CAN_FRAME_MAX_PAYLOAD, "event_ok_t does not fit into CAN frame");
+
 	using function_ctrl_t = void (*)(uint8_t fId, T value);
 	using function_req_t = T (*)();
 	
@@ -40,6 +43,8 @@ class CanCtrlParam : public CANObjectBase
 			{
 				case CAN_FUNC_SET_IN:
 				{
+					if(can_frame.raw_data_length != sizeof(set_t)) break;
+
 					set_t *obj = (set_t *)can_frame.raw_data;
 					_FuncControl(fId, obj->val);
 					_SendEventOk();
